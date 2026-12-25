@@ -1,0 +1,200 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QORBOBO 🎅</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:linear-gradient(160deg,#102d25,#071b20);color:#fff;font-family:Arial,sans-serif}
+main{max-width:520px;margin:auto}
+h1{text-align:center;font-size:34px;margin:12px 0}
+.sub{text-align:center;color:#d5e8dc;margin-bottom:24px}
+.card{background:#ffffff12;border:1px solid #ffffff30;border-radius:20px;padding:18px;margin:14px 0}
+h2{font-size:19px;margin-top:0}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;border-radius:12px;border:1px solid #ffffff40;background:#102d25;color:white;font-size:16px}
+textarea{min-height:100px;resize:vertical}
+button{width:100%;padding:14px;margin-top:9px;border:0;border-radius:13px;background:#e6b84c;color:#251b08;font-size:16px;font-weight:bold}
+button.secondary{background:#ffffff20;color:white;border:1px solid #ffffff40}
+button:disabled{opacity:.5}
+.gift{font-size:70px;text-align:center;padding:10px}
+.small{font-size:13px;color:#c6d8ce;line-height:1.5}
+.hidden{display:none}
+#status{white-space:pre-wrap;color:#f6d98b;margin-top:12px}
+.answer{border-bottom:1px solid #ffffff30;padding:12px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>🎅 QORBOBO</h1>
+<p class="sub">Tilaklar yoziladi. Sirlar saqlanadi.<br>Sovg‘alar yarim tunda ochiladi!</p>
+
+<section id="home">
+<div class="card">
+<div class="gift">🎁</div>
+<h2>Sehrli sovg‘a yaratish</h2>
+<p class="small">Do‘stlaringiz siz haqingizdagi savollarga javob yozishadi. Javoblar 2027-yil 1-yanvar yarim tunda ochiladi.</p>
+<input id="giftTitle" placeholder="Sovg‘a nomi">
+<textarea id="letter" placeholder="Sovg‘angiz uchun maktub yozing..."></textarea>
+<label class="small">Quti rangi</label>
+<select id="color">
+<option value="red">❤️ Qizil</option>
+<option value="green">💚 Yashil</option>
+<option value="gold">💛 Oltin</option>
+<option value="blue">💙 Moviy</option>
+</select>
+<button onclick="createGift()">🎁 Sovg‘ani yaratish</button>
+</div>
+
+<div class="card">
+<h2>🔐 Mening sovg‘am</h2>
+<p class="small">O‘zingiz yaratgan sovg‘a havolasini shu yerda ochishingiz mumkin.</p>
+<input id="myGift" placeholder="Sovg‘a ID">
+<button class="secondary" onclick="openGift()">Sovg‘amni ko‘rish</button>
+</div>
+</section>
+
+<section id="share" class="hidden">
+<div class="card">
+<div class="gift">🎀</div>
+<h2>Sovg‘angiz tayyor!</h2>
+<p id="shareLink" class="small"></p>
+<button onclick="copyLink()">🔗 Havolani nusxalash</button>
+<button class="secondary" onclick="showHome()">Bosh sahifa</button>
+</div>
+</section>
+
+<section id="answer" class="hidden">
+<div class="card">
+<div class="gift">💌</div>
+<h2>Do‘stingizga javob yozing</h2>
+<p class="small">Javobingiz sovg‘a egasiga yarim tunda ochiladi.</p>
+<textarea id="answerText" placeholder="Javobingizni yozing..."></textarea>
+<label class="small"><input id="reveal" type="checkbox" style="width:auto"> Ismim ko‘rinsin</label>
+<button onclick="sendAnswer()">Javobni yuborish</button>
+</div>
+</section>
+
+<section id="result" class="hidden">
+<div class="card">
+<div class="gift">🎉</div>
+<h2 id="resultTitle">Sirli sovg‘a</h2>
+<p id="resultCount" class="small"></p>
+<div id="resultBody"></div>
+<button class="secondary" onclick="showHome()">Bosh sahifa</button>
+</div>
+</section>
+
+<p id="status"></p>
+<p class="small" style="text-align:center">🎄 QORBOBO — 2027</p>
+</main>
+
+<script>
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+
+const params = new URLSearchParams(location.search);
+const giftId = params.get("gift");
+const mode = params.get("mode");
+let currentLink = "";
+
+function initData(){
+ return tg?.initData || "";
+}
+function show(id){
+ ["home","share","answer","result"].forEach(x=>{
+  document.getElementById(x).classList.add("hidden");
+ });
+ document.getElementById(id).classList.remove("hidden");
+ document.getElementById("status").textContent="";
+}
+function showHome(){show("home");}
+function say(message){
+ document.getElementById("status").textContent=message;
+}
+async function request(url,data){
+ const response=await fetch(url,{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(data)
+ });
+ const result=await response.json();
+ if(!response.ok) throw new Error(result.detail||"Xatolik yuz berdi");
+ return result;
+}
+async function createGift(){
+ try{
+  if(!initData()) throw new Error("Mini App'ni Telegram ichida oching.");
+  const result=await request("/api/gifts",{
+   init_data:initData(),
+   title:document.getElementById("giftTitle").value||"Sirli sovg‘a",
+   letter:document.getElementById("letter").value
+  });
+  currentLink=result.share_link;
+  document.getElementById("shareLink").textContent=currentLink;
+  document.getElementById("myGift").value=result.gift_id;
+  show("share");
+ }catch(e){say(e.message);}
+}
+async function copyLink(){
+ try{
+  if(navigator.clipboard) await navigator.clipboard.writeText(currentLink);
+  else throw new Error("Havolani qo‘lda nusxalang: "+currentLink);
+  say("Havola nusxalandi!");
+ }catch(e){say(e.message);}
+}
+async function sendAnswer(){
+ try{
+  if(!initData()) throw new Error("Mini App'ni Telegram ichida oching.");
+  await request("/api/answers",{
+   init_data:initData(),
+   gift_id:giftId,
+   answer:document.getElementById("answerText").value,
+   reveal_name:document.getElementById("reveal").checked
+  });
+  say("🎁 Javobingiz sovg‘aga qo‘shildi!");
+ }catch(e){say(e.message);}
+}
+async function openGift(){
+ try{
+  const id=document.getElementById("myGift").value.trim();
+  if(!id) throw new Error("Sovg‘a ID kiriting.");
+  await loadGift(id);
+ }catch(e){say(e.message);}
+}
+async function loadGift(id){
+ const response=await fetch("/api/gifts/"+encodeURIComponent(id)+"?init_data="+encodeURIComponent(initData()));
+ const data=await response.json();
+ if(!response.ok) throw new Error(data.detail||"Sovg‘a topilmadi");
+ document.getElementById("resultTitle").textContent=data.title;
+ document.getElementById("resultCount").textContent="🎒 Xaltadagi javoblar: "+data.count;
+ const body=document.getElementById("resultBody");
+ body.innerHTML="";
+ if(data.locked){
+  body.textContent="🔒 Sovg‘a 2027-yil 1-yanvar soat 00:00 da ochiladi!";
+ }else{
+  if(data.letter){
+   const p=document.createElement("p");
+   p.textContent="💌 "+data.letter;
+   body.appendChild(p);
+  }
+  (data.answers||[]).forEach(item=>{
+   const div=document.createElement("div");
+   div.className="answer";
+   const name=document.createElement("strong");
+   name.textContent=item.name;
+   const p=document.createElement("p");
+   p.textContent=item.answer;
+   div.append(name,p);
+   body.appendChild(div);
+  });
+ }
+ show("result");
+}
+if(giftId && mode==="answer") show("answer");
+</script>
+</body>
+</html>
